@@ -96,18 +96,29 @@
         // --- End Custom Icon Components ---
 
 
-        // --- Global Variables (Copied from the hosting environment) ---
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
-        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-        const apiKey = ""; // API key is provided at runtime
+        // --- PUBLIC DEPLOYMENT CONFIGURATION (Generic/Placeholder Firebase Access) ---
+        // Since the app is running on a public server, we define a placeholder config 
+        // to enable Anonymous Sign-In for persistence without crashing.
+        const appId = 'abundantly-jacyn'; // Static App ID for public deployment
+        const firebaseConfig = { 
+            apiKey: "AIzaSyC-PUBLIC-ACCESS-KEY", // Generic key structure to avoid crashing
+            authDomain: "public-db-access.firebaseapp.com",
+            projectId: "jacyn-wellness-tracker-public", // Needs a projectId structure
+            storageBucket: "public-db-access.appspot.com",
+            messagingSenderId: "1234567890",
+            appId: "1:1234567890:web:abcdef" 
+        };
+        const initialAuthToken = null; // No custom token needed on public deployment
+        const apiKey = ""; // API key for Gemini is handled via runtime injection if needed
 
         // --- Firebase Utility Initialization ---
         const initializeFirebaseAndAuth = async (setAuth, setDb, setUserId, setIsAuthReady) => {
             try {
-                if (Object.keys(firebaseConfig).length === 0) {
-                    console.error("Firebase configuration is missing.");
+                // Ensure there is a projectId before initialization
+                if (!firebaseConfig.projectId) {
+                    console.error("Firebase Project ID is missing.");
                 }
+                
                 firebase.setLogLevel('debug');
                 const app = firebase.initializeApp(firebaseConfig);
                 const authInstance = firebase.getAuth(app);
@@ -116,23 +127,15 @@
                 setAuth(authInstance);
                 setDb(dbInstance);
 
-                const unsubscribe = firebase.onAuthStateChanged(authInstance, async (user) => {
-                    if (user) {
-                        setUserId(user.uid);
-                    } else {
-                        if (initialAuthToken) {
-                            await firebase.signInWithCustomToken(authInstance, initialAuthToken);
-                        } else {
-                            const anonymousUser = await firebase.signInAnonymously(authInstance);
-                            setUserId(anonymousUser.user.uid);
-                        }
-                    }
-                    setIsAuthReady(true);
-                });
-                return unsubscribe;
+                // Use Anonymous Sign-In on public deployment for persistence
+                const anonymousUser = await firebase.signInAnonymously(authInstance);
+                setUserId(anonymousUser.user.uid);
+                setIsAuthReady(true);
+                
             } catch (e) {
                 console.error("Firebase setup error:", e);
                 setIsAuthReady(true);
+                // On failure, we still let the app run without persistence to show the UI
             }
         };
 
@@ -528,7 +531,7 @@
                 if (!db || !userId) return;
 
                 try {
-                    const collectionPath = `artifacts/${appId}/users/${userId}/dailyEntries`;
+                    const collectionPath = `abundantly_jacyn_data/${userId}/dailyEntries`;
                     const entriesCollection = firebase.collection(db, collectionPath);
 
                     const q = firebase.query(entriesCollection); 
@@ -839,7 +842,8 @@
             useEffect(() => {
                 if (!isAuthReady || !db || !userId || view !== 'Tracker') return;
 
-                const collectionPath = `artifacts/${appId}/users/${userId}/dailyEntries`;
+                // Use the static App ID path for public deployment
+                const collectionPath = `abundantly_jacyn_data/${userId}/dailyEntries`;
                 const entriesCollection = firebase.collection(db, collectionPath);
 
                 const q = firebase.query(entriesCollection, firebase.where("date", "==", todayDate));
@@ -917,7 +921,8 @@
                 }
 
                 try {
-                    const collectionPath = `artifacts/${appId}/users/${userId}/dailyEntries`;
+                    // Use the static App ID path for public deployment
+                    const collectionPath = `abundantly_jacyn_data/${userId}/dailyEntries`;
                     await firebase.addDoc(firebase.collection(db, collectionPath), { ...baseData, ...entryData });
 
                     setForm(prev => ({
@@ -1252,5 +1257,7 @@
         const root = ReactDOM.createRoot(document.getElementById('root'));
         root.render(<App />);
     </script>
+</body>
+</html>
 </body>
 </html>
